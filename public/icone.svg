@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 10" fill="#d97757">
+  <title>Barras</title>
+  <rect x="2" y="5" width="4" height="5" rx="1"/>
+  <rect x="7" y="2" width="4" height="8" rx="1"/>
+  <rect x="12" y="0" width="4" height="10" rx="1"/>
+</svg>

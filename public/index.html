@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>claudio-stats</title>
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="bar">
+    <a href="/" class="brand"><img src="/icone.svg" alt=""><span>claudio-stats</span></a>
+    <div class="tabs" role="tablist" aria-label="Visões">
+      <button type="button" class="tab" role="tab" id="tab-calendar" data-tab="calendar" aria-selected="true" aria-controls="panel-calendar">Calendário</button>
+      <button type="button" class="tab" role="tab" id="tab-timeline" data-tab="timeline" aria-selected="false" aria-controls="panel-timeline" tabindex="-1">Linha do tempo</button>
+    </div>
+    <div id="account" class="acct-wrap" hidden></div>
+    <div id="tokens" class="tok-wrap"></div>
+    <div class="bar-end">
+      <span id="status" class="status"></span>
+      <button id="refresh" type="button" class="btn">atualizar agora</button>
+    </div>
+  </header>
+
+  <main class="loading" aria-busy="true">
+    <div id="probe-halt" class="banner warn" role="alert" hidden></div>
+    <div id="error" class="banner err" role="alert" hidden></div>
+    <!-- Esqueleto da primeira carga: renderHeader troca pela faixa de verdade, na mesma estrutura. -->
+    <section id="kpis" class="week" aria-label="Semana atual">
+      <div class="week-head"><h2>Semana atual</h2><span class="week-range"></span></div>
+      <div class="week-body">
+        <div class="week-hero">
+          <div class="hero-read"><span class="hero-num num"></span><span class="hero-unit">do limite semanal</span></div>
+          <div class="meter" aria-hidden="true"></div>
+          <div class="week-line"></div>
+          <div class="week-line dim"></div>
+        </div>
+        <div class="week-stat"><div class="stat-num num"></div><div class="stat-label">Tokens de Assinatura</div></div>
+        <div class="week-stat"><div class="stat-num num"></div><div class="stat-label">vs semana passada, no mesmo ponto</div></div>
+        <div class="week-stat"><div class="stat-num num"></div><div class="stat-label">a preço de API, só referência</div></div>
+      </div>
+    </section>
+
+    <div class="stage">
+      <div id="panel-calendar" class="tabpanel" role="tabpanel" aria-labelledby="tab-calendar">
+        <div class="cal-layout">
+          <section id="calendar" class="cal-wrap" aria-label="Calendário do mês"></section>
+          <aside id="day-panel" class="side" aria-live="polite"></aside>
+          <section class="guide" aria-labelledby="guide-cal">
+            <h2 id="guide-cal">Como ler</h2>
+            <div class="guide-grid">
+              <div class="guide-item">
+                <h3>Semana de limite</h3>
+                <p id="week-guide">Vai de <span id="week-text">segunda 08h a segunda 08h</span> e começa na coluna marcada com a barra. O total de cada semana fica na linha em que ela começa.</p>
+              </div>
+              <div class="guide-item">
+                <h3>Dia civil e semana</h3>
+                <p id="day-guide">O dia do calendário é civil: o uso do dia do reset antes do horário dele entra na semana anterior. Por isso a soma dos dias pode diferir do total da semana.</p>
+              </div>
+              <div class="guide-item">
+                <h3>% estimado (≈)</h3>
+                <p>Período sem leitura do % mostra o estimado pelos Tokens de Assinatura, com “≈”, ou “—” quando não dá para estimar. A semana em que a leitura parou antes do fim mostra o lido mais o estimado do resto, também com “≈”. Quando a primeira leitura de um período vem depois de uma lacuna que começou antes dele, o aumento pode incluir uso de antes, e o período ganha uma marca.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="panel-timeline" class="tabpanel" role="tabpanel" aria-labelledby="tab-timeline" hidden>
+        <div class="tl-layout">
+          <div id="chart-area" class="chart-area">
+            <section class="controls" aria-label="Opções do gráfico">
+              <div id="gran" class="seg" role="group" aria-label="Granularidade"></div>
+              <div id="range" class="seg" role="group" aria-label="Período"></div>
+              <div id="filters" class="line-opts" role="group" aria-label="Filtros"></div>
+              <div id="lines" class="line-opts" role="group" aria-label="Linhas do gráfico"></div>
+            </section>
+
+            <section class="chart-card">
+              <div class="chart-head">
+                <div id="legend" class="legend"></div>
+                <button type="button" id="expand" class="arw expand" aria-pressed="false" title="Expandir o gráfico">⤢ expandir</button>
+              </div>
+              <div id="chart" class="chart" aria-live="polite"></div>
+              <div id="tip" class="tip" hidden></div>
+            </section>
+          </div>
+
+          <section class="tl-table" aria-labelledby="tl-table-title">
+            <h2 id="tl-table-title">Por período</h2>
+            <div class="table-wrap">
+              <table id="table" class="dt"></table>
+            </div>
+            <nav id="pager" class="pager" aria-label="Páginas da tabela"></nav>
+          </section>
+        </div>
+
+        <section class="guide" aria-labelledby="guide-tl">
+          <h2 id="guide-tl">Como ler</h2>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <h3>Sem leitura do %</h3>
+              <p>Período sem leitura do % mostra o estimado pelos Tokens de Assinatura, com “≈” e linha pontilhada, ou “—” quando não dá para estimar. A semana em que a leitura parou antes do fim mostra o lido mais o estimado do resto, também com “≈”. A seta ← no % marca o período cuja primeira leitura vem depois de uma lacuna que começou antes dele: o aumento pode incluir uso de antes.</p>
+            </div>
+            <div class="guide-item">
+              <h3>Modo dia</h3>
+              <p id="daymode-guide">As colunas são o % gasto em cada dia e a linha é o % acumulado na semana, de 0 a 100: ela recomeça no reset e, na troca de plano, o plano novo abre um trecho próprio a partir da mesma coluna.</p>
+            </div>
+            <div class="guide-item">
+              <h3>Modo semana</h3>
+              <p>A linha do % se interrompe onde o período mistura dois planos, porque os percentuais não são comparáveis entre planos diferentes.</p>
+            </div>
+            <div class="guide-item">
+              <h3>Modo mês</h3>
+              <p>O % é a média por semana de cada plano no mês.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="import-overlay" class="overlay" hidden></div>
+    </div>
+
+    <footer class="guide foot" aria-labelledby="guide-foot">
+      <h2 id="guide-foot">O que os números cobrem</h2>
+      <p>Os tokens cobrem só o Claude Code desta máquina; o % oficial cobre a conta toda. <span id="pct-since"></span></p>
+      <div id="pct-rates" class="pct-rates"></div>
+    </footer>
+  </main>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

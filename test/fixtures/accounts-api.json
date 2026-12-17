@@ -1,0 +1,73 @@
+{
+  "accounts": [
+    {
+      "id": "a",
+      "label": "trabalho",
+      "match": {
+        "email": "a@example.com",
+        "orgUuid": "org-a"
+      },
+      "weekReset": {
+        "weekday": 1,
+        "time": "08:00"
+      },
+      "plans": [
+        {
+          "name": "5x",
+          "from": null,
+          "to": "2026-10-17T15:15:00-03:00",
+          "tier": "default_claude_max_5x"
+        },
+        {
+          "name": "20x",
+          "from": "2026-10-17T15:15:00-03:00",
+          "to": "2026-10-31T14:15:00-03:00"
+        },
+        {
+          "name": "Ultra",
+          "from": "2026-10-31T14:15:00-03:00",
+          "to": null,
+          "pctContinues": true,
+          "tier": "default_claude_max_20x"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "label": "pessoal",
+      "match": {
+        "email": "b@example.com",
+        "orgUuid": "org-b",
+        "accountUuid": "uuid-b-0001"
+      },
+      "weekReset": {
+        "weekday": 3,
+        "time": "03:00"
+      },
+      "plans": [
+        {
+          "name": "Pro",
+          "from": "2026-11-06T09:00:00-03:00",
+          "to": null,
+          "tier": "default_claude_ai"
+        }
+      ]
+    },
+    {
+      "type": "api",
+      "label": "API - Teste",
+      "cycle": {
+        "day": 18,
+        "time": "00:00",
+        "timezone": "UTC"
+      },
+      "credits": [
+        {
+          "usd": 200,
+          "from": "2026-10-18T00:00:00Z",
+          "to": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    {
+      "id": "pessoal",
+      "label": "pessoal",
+      "match": { "email": "<EMAIL_DA_CONTA>", "orgUuid": "<ORG_UUID>", "accountUuid": "<ACCOUNT_UUID>" },
+      "weekReset": { "weekday": 1, "time": "08:00" },
+      "plans": [{ "name": "Max", "from": null, "to": null, "tier": "<TIER>" }]
+    }
+  ]
+}

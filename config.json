@@ -1,0 +1,26 @@
+{
+  "timezone": "America/Sao_Paulo",
+  "cacheReadWeight": 0.025,
+  "modelWeightsSource": "Peso do token de cada modelo no limite semanal da assinatura, em relação aos modelos sem peso (1). Fable 5.2: ajuste do % oficial contra os tokens por modelo na semana de 2026-12-07, em duas contas (entre 3,3 e 4,1); o 3,5 é o que deixa menor o erro médio da taxa do % estimado. Sonnet 5.5 testado do mesmo jeito: o erro é mínimo perto de 1.",
+  "modelWeights": { "claude-fable-5-2": 3.5 },
+  "weekReset": { "weekday": 1, "time": "08:00" },
+  "intervals": { "importMinutes": 15, "probeMinutes": 15 },
+  "pct": { "minDropToRebase": 3, "estimate": { "minRise": 5, "minWindows": 5 } },
+  "probe": { "timeoutMs": 60000 },
+  "incompleteTolerance": 0.02,
+  "pricesSource": "Preços de lista da API por MTok, da tabela da skill claude-api do Claude Code (cache de 2026-10-06), consultada em 2026-10-27; Fable 5.2 e leitura de cache do Sonnet 5.5 da página de preços da API, consultada em 2026-12-08. Escrita de cache = 1,25x a entrada (5 min) e 2x (1 h). Haiku 5.5 usa a faixa de prompt até 100K.",
+  "prices": {
+    "claude-fable-5-2":  { "input": 8,    "output": 40,   "cacheRead": 0.20 },
+    "claude-fable-5-1":  { "input": 10,   "output": 50,   "cacheRead": 0.25 },
+    "claude-fable-5":    { "input": 10,   "output": 50,   "cacheRead": 1.00 },
+    "claude-opus-5-5":   { "input": 4,    "output": 20,   "cacheRead": 0.20 },
+    "claude-opus-5":     { "input": 5,    "output": 25,   "cacheRead": 0.50 },
+    "claude-opus-4-8":   { "input": 5,    "output": 25,   "cacheRead": 0.50 },
+    "claude-opus-4-7":   { "input": 5,    "output": 25,   "cacheRead": 0.50 },
+    "claude-sonnet-5-5": { "input": 2,    "output": 10,   "cacheRead": 0.10 },
+    "claude-sonnet-5":   { "input": 2,    "output": 10,   "cacheRead": 0.20 },
+    "claude-sonnet-4-6": { "input": 3,    "output": 15,   "cacheRead": 0.30 },
+    "claude-haiku-5-5":  { "input": 0.10, "output": 0.50, "cacheRead": 0.01 },
+    "claude-haiku-4-5":  { "input": 1,    "output": 5,    "cacheRead": 0.10 }
+  }
+}

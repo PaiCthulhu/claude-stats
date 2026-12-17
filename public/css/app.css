@@ -1,0 +1,668 @@
+/* Paleta cinza quente + laranja terracota, no espírito da identidade visual do Claude. */
+:root {
+  --bg: #f5f4ed;
+  --surface: #faf9f5;
+  --surface-2: #ece9df;
+  --text: #141413;
+  --text-2: #6b6a64;
+  --border: #dedcd1;
+  --accent: #c15f3c;
+  --on-accent: #ffffff;      /* texto sobre botão/realce laranja */
+  --warn: #a8780f;           /* dourado: uso extra e seleção, distinto do laranja */
+  --err: #b3261e;
+  --heat: 193 95 60;         /* laranja único, da tonalidade mais clara à mais forte */
+  --heat-base: #faf9f5;      /* o fundo com que a cor se mistura */
+  --on-strong: #141413;      /* número nos dias mais intensos: escuro lê melhor sobre o laranja claro */
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1e1d;
+    --surface: #262624;
+    --surface-2: #30302e;
+    --text: #faf9f5;
+    --text-2: #a3a199;
+    --border: #3e3e38;
+    --accent: #d97757;
+    --on-accent: #1f1e1d;
+    --warn: #e3b341;
+    --err: #ff8a80;
+    --heat: 201 100 66;      /* um tom mais fechado que o realce, para o número branco ter contraste */
+    --heat-base: #262624;
+    --on-strong: #ffffff;
+  }
+}
+
+/* Archivo variável (peso 100–900, largura 62–125%), servida do próprio projeto: nada vem de fora em tempo de execução.
+   Subconjunto latin; o que ficar fora dele (≈, setas) cai na fonte seguinte da pilha. Licença em /fonts/OFL.txt. */
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Tipografia e casca. Nenhum texto abaixo de --fs-xs (só o rótulo da coluna do gráfico, em line-chart.js). */
+:root {
+  --font: "Archivo", "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-xs: 13px;   /* rótulo curto, legenda, eixo de gráfico */
+  --fs-sm: 14px;
+  --fs-md: 15px;   /* corpo */
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 32px;
+  --fs-hero: clamp(56px, 4.4vw, 72px);
+  --shell: 2200px;
+  --gutter: clamp(16px, 2.4vw, 48px);
+  --r-panel: 14px;
+  --r-cell: 8px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--fs-md)/1.55 var(--font);
+}
+
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.25; }
+p { margin: 0; }
+
+/* Voz dos números de leitura: a mesma família em largura normal, peso alto, algarismos de largura fixa e o
+   espaçamento um pouco fechado. Só abaixo de 700px a célula do dia e a coluna da semana estreitam (ver o fim). */
+.num {
+  font-stretch: 100%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.muted { color: var(--text-2); }
+.err { color: var(--err); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+
+/* Foco visível em todo controle; os que ficam dentro de algo que corta (abas, segmentos) desenham para dentro. */
+:is(button, select, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- barra do topo ---------- */
+/* De ponta a ponta, mas com o conteúdo alinhado ao do main (mesma largura máxima e mesmo respiro lateral). */
+.bar {
+  display: flex; align-items: center; gap: 12px 20px; min-height: 56px;
+  padding-inline: max(var(--gutter), (100% - var(--shell)) / 2 + var(--gutter));
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: var(--fs-lg); font-weight: 700; }
+.brand:hover { text-decoration: none; }
+.brand img { display: block; height: 19px; width: auto; }
+.bar-end { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 16px; }
+.status { min-width: 0; font-size: var(--fs-xs); color: var(--text-2); text-align: right; overflow-wrap: anywhere; }
+
+/* abas: o sublinhado encosta na borda de baixo da barra (o -1px cobre a borda dela) */
+.tabs { display: flex; gap: 4px; align-self: stretch; margin-left: 8px; }
+.tab {
+  font: inherit; font-size: var(--fs-md); padding: 0 14px; background: none; color: var(--text-2);
+  border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.tab:focus-visible { outline-offset: -2px; border-radius: 4px; }
+.tabpanel[hidden] { display: none; }
+
+.btn {
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; padding: 8px 14px; border-radius: var(--r-cell);
+  cursor: pointer; background: var(--accent); color: var(--on-accent); border: 0; white-space: nowrap;
+}
+.btn:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.btn:disabled { opacity: .6; cursor: progress; }
+
+/* Seletor de conta, na barra do topo. */
+.acct-wrap { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.acct-wrap select {
+  max-width: 100%; font: inherit; font-size: var(--fs-sm); padding: 7px 10px; border-radius: var(--r-cell);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+/* A lista aberta é desenhada pelo sistema: sem fundo e cor explícitos, o tema escuro sai texto claro em fundo branco. */
+.acct-wrap select option { background: var(--surface); color: var(--text); }
+
+/* Chave Tokens de Assinatura / Tokens Totais, ao lado do seletor de conta. */
+.tok-wrap { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+
+main { max-width: var(--shell); margin: 0 auto; padding: 24px var(--gutter) 48px; }
+
+.banner { font-size: var(--fs-md); padding: 12px 16px; border: 1px solid var(--err); border-radius: 10px; margin-bottom: 16px; }
+.banner.warn { border-color: var(--warn); background: var(--surface); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.banner.warn .muted { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+
+.stage { position: relative; }
+
+/* ---------- faixa "Semana atual" ---------- */
+.week {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel);
+  padding: 24px 28px; margin-bottom: 28px;
+}
+.week-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px;
+  margin-bottom: 20px;
+}
+.week-head h2 { font-size: var(--fs-lg); }
+.week-range { font-size: var(--fs-sm); color: var(--text-2); }
+
+.week-body { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 0; }
+.week.apikey .week-body { grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(0, 1fr)); }
+
+/* destaque: a leitura grande e o medidor */
+.week-hero { min-width: 0; padding-right: 28px; }
+.hero-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.hero-num { font-size: var(--fs-hero); font-weight: 800; line-height: .95; color: var(--accent); }
+.hero-unit { font-size: var(--fs-lg); color: var(--text-2); }
+.week-hero > .meter { margin: 22px 0 12px; }
+.cycle-meter { display: flex; align-items: center; gap: 14px; margin: 22px 0 12px; max-width: 640px; }
+.cycle-meter > .meter { flex: 1 1 auto; }
+.cycle-pct { font-size: var(--fs-lg); font-weight: 800; color: var(--accent); }
+.week-line { font-size: var(--fs-sm); margin-top: 4px; }
+.week-line[title] { cursor: help; }
+.week-line.dim { color: var(--text-2); }
+.week-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; font-size: var(--fs-sm); }
+.week-session .meter { flex: 1 1 120px; }
+.sess-label { color: var(--text-2); }
+.sess-val { font-variant-numeric: tabular-nums; }
+.week-flags { margin-top: 12px; }
+.week-hero .kv { max-width: 320px; }
+
+/* visão Todas: uma conta por linha, cada uma na própria semana */
+.week-accts { display: grid; align-content: start; gap: 20px; }
+.week-acct { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; }
+.acct-name { grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+.acct-pct { font-size: var(--fs-2xl); font-weight: 800; line-height: 1; color: var(--accent); min-width: 2.6em; }
+.acct-reset { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+.week-acct .week-session, .week-acct .week-flags { grid-column: 1 / -1; margin-top: 2px; }
+.stat-label [title] { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; }
+.pill.out {
+  margin-left: 10px; color: var(--err);
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+}
+.pill.xu {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+/* secundários: separados por uma linha vertical */
+.week-stat { min-width: 0; border-left: 1px solid var(--border); padding: 2px 20px 2px 28px; }
+.week-stat:last-child { padding-right: 0; }
+.stat-num { font-size: var(--fs-2xl); line-height: 1.1; color: var(--text); }
+.stat-label { margin-top: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--text-2); }
+
+/* pares chave/valor (faixa do topo e painel do dia) */
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; margin: 14px 0 0; font-size: var(--fs-sm); }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* medidor: trilha, preenchimento e o traço do "agora" */
+.meter { position: relative; height: 14px; max-width: 640px; border-radius: 999px; background: var(--surface-2); }
+.meter-fill { height: 100%; border-radius: inherit; background: var(--accent); }
+.meter-fill.hot { background: var(--err); }
+.meter-fill.est { opacity: .45; }
+.meter-now { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.meter.thin { height: 6px; max-width: 220px; }
+/* Na coluna da semana o fundo já é --surface-2: a trilha escurece um pouco para aparecer. */
+.meter.mini { height: 4px; max-width: none; margin-top: 8px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+
+/* ---------- aba Calendário ---------- */
+/* O painel do dia ocupa as duas linhas da direita; à esquerda, o calendário e o "Como ler" logo abaixo dele. */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 24vw, 460px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "cal side" "guide side";
+  column-gap: 28px;
+  align-items: start;
+}
+.cal-wrap { grid-area: cal; min-width: 0; --rst: color-mix(in srgb, var(--text) 75%, transparent); }
+.cal-layout > .side { grid-area: side; }
+.cal-layout > .guide { grid-area: guide; }
+
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 16px; }
+.nav-title { min-width: 13ch; text-align: center; font-size: var(--fs-xl); font-weight: 700; }
+
+/* Título do mês: botão que abre o seletor de mês, ancorado logo abaixo dele. */
+.month-anchor { position: relative; }
+.month-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px;
+  font: inherit; font-size: var(--fs-xl); font-weight: 700; color: var(--text);
+  background: none; border: 0; border-radius: var(--r-cell); cursor: pointer;
+}
+.month-btn:hover, .month-btn[aria-expanded="true"] { background: var(--surface-2); }
+.month-btn .chev { font-size: var(--fs-xs); color: var(--text-2); }
+.month-pop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 10;
+  width: 300px; max-width: calc(100vw - 2 * var(--gutter)); padding: 14px; font-size: var(--fs-sm);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .18);
+}
+.mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mp-head .arw { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; font-size: 18px; line-height: 1; }
+.mp-head .arw:disabled { opacity: .4; cursor: default; border-color: var(--border); }
+.mp-year { font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mp-month {
+  height: 40px; font: inherit; font-size: var(--fs-sm); color: var(--text); cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: var(--r-cell);
+}
+.mp-month:not(:disabled):not([aria-pressed="true"]):hover { background: var(--surface-2); }
+.mp-month.current { border-color: var(--accent); }
+.mp-month[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.mp-month:disabled { opacity: .4; cursor: default; }
+.mp-foot { margin-top: 10px; text-align: center; }
+.mp-today {
+  padding: 6px 8px; font: inherit; font-size: var(--fs-sm); color: var(--accent); cursor: pointer;
+  background: none; border: 0; border-radius: var(--r-cell);
+}
+.mp-today:hover { text-decoration: underline; }
+.arw {
+  font: inherit; font-size: 16px; padding: 2px 10px; border-radius: var(--r-cell); border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); cursor: pointer;
+}
+.arw:hover { border-color: var(--accent); }
+.nav-btn { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; font-size: 20px; line-height: 1; }
+.nav .legend { margin-left: auto; justify-content: flex-end; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--fs-xs); color: var(--text-2); }
+.legend .mark { margin-right: 4px; }
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(150px, 1.25fr);
+  grid-template-rows: auto;
+  /* A altura acompanha a tela; o auto deixa a célula crescer se o conteúdo não couber (tela baixa). */
+  grid-auto-rows: minmax(clamp(64px, 10vh, 128px), auto);
+  gap: 6px;
+}
+.cal-h { padding-bottom: 2px; text-align: center; font-size: var(--fs-xs); color: var(--text-2); }
+/* Coluna do reset semanal: a barra à esquerda marca onde a semana começa. */
+.cal-h.rst { color: var(--text); font-weight: 700; cursor: help; }
+.cal-h.wk-h { margin-left: 10px; padding-left: 14px; text-align: left; }
+.day.rst { box-shadow: inset 3px 0 0 var(--rst); }
+.rst-key { display: inline-block; width: 3px; height: 12px; vertical-align: middle; background: var(--rst); margin-right: 4px; }
+/* API: o dia em que começa o ciclo do crédito leva a barra à esquerda, como o reset semanal das contas (nunca juntos). */
+.day.cyc { box-shadow: inset 3px 0 0 var(--rst); }
+.cyc-key { display: inline-block; width: 3px; height: 12px; vertical-align: middle; background: var(--rst); margin-right: 4px; }
+
+.day {
+  position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+  /* O respiro lateral encolhe na grade estreita (janela de ~700 a ~1300px), para "8,6 mi" caber numa linha. */
+  padding: 10px clamp(8px, 0.6vw, 12px); font: inherit; text-align: left; color: var(--text); cursor: pointer;
+  border-radius: var(--r-cell); background: var(--surface); border: 1px solid var(--border);
+}
+.day .n { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.day .v { font-size: clamp(15px, 1.15vw, 22px); font-weight: 700; line-height: 1.1; }
+.day.heat {
+  background: color-mix(in srgb, rgb(var(--heat)) calc(10% + var(--r) * 90%), var(--heat-base));
+  border-color: transparent;
+}
+.day.strong { color: var(--on-strong); }
+.day.out { opacity: .45; }
+.day.future { background: transparent; border-style: dashed; cursor: default; }
+.day:not(:disabled):hover { border-color: var(--accent); }
+.day.sel { outline: 2px solid var(--warn); outline-offset: 2px; }
+.day.sel:focus-visible { outline: 3px solid var(--warn); }
+/* Hoje: o número vira pílula no laranja. No dia mais intenso o fundo já é esse laranja, então a pílula inverte. */
+.day.today .n { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.day.today.strong .n { background: var(--on-strong); color: var(--heat-base); }
+
+.marks { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
+.mark.inc { border: 1.5px dashed currentColor; opacity: .85; }
+.mark.xu { background: var(--warn); border: 1px solid var(--surface); }
+
+/* coluna "semana" (um botão, menos a futura) */
+.wk {
+  min-width: 0; margin-left: 10px; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center;
+  font: inherit; text-align: left; color: inherit; cursor: pointer;
+  border-radius: var(--r-cell); background: var(--surface-2); border: 1px solid var(--border);
+}
+.wk.future { background: transparent; border-style: dashed; cursor: default; }
+button.wk:hover { border-color: var(--accent); }
+.wk.sel { outline: 2px solid var(--warn); outline-offset: 2px; }
+.wk.sel:focus-visible { outline: 3px solid var(--warn); }
+.wk.current { border-color: var(--accent); }
+.wk-main { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--fs-lg); line-height: 1.2; }
+.wk-tag { margin-left: auto; font-size: var(--fs-xs); font-weight: 500; color: var(--accent); }
+.wk-sub { margin-top: 2px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-2); }
+/* Visão Todas: uma linha de % por conta. O valor nunca é cortado: quando não cabe ao lado do rótulo ele desce para a
+   linha de baixo (e quebra nos espaços, se for longo, como o misto). Só o rótulo encurta, com reticências, e só quando
+   sozinho não cabe na coluna; o tooltip da linha traz o texto inteiro. */
+.wk-acc { display: flex; flex-wrap: wrap; column-gap: 4px; }
+.wk-acc-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* painel do dia */
+.side {
+  position: sticky; top: 16px; align-self: start; min-width: 0;
+  max-height: calc(100vh - 32px); overflow-y: auto;
+  padding: 20px 22px; font-size: var(--fs-md);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel);
+}
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel-title { font-size: var(--fs-lg); }
+.close {
+  flex: none; width: 32px; height: 32px; margin: -5px -8px 0 0; padding: 0; display: inline-grid; place-items: center;
+  font: inherit; font-size: 22px; line-height: 1; color: var(--text-2); cursor: pointer;
+  background: none; border: 0; border-radius: var(--r-cell);
+}
+.close:hover { color: var(--text); background: var(--surface-2); }
+.panel-empty { margin-top: 8px; color: var(--text-2); }
+.panel-big { margin-top: 14px; font-size: var(--fs-2xl); line-height: 1.1; }
+.panel-unit { margin-top: 2px; color: var(--text-2); }
+.panel-span { margin: 2px 0 12px; color: var(--text-2); }
+.side .kv { margin-top: 16px; }
+.panel-note { margin-top: 10px; font-size: var(--fs-sm); color: var(--text-2); }
+.panel-note[title] { cursor: help; }
+.note-inc, .note-xu { margin-top: 12px; padding: 8px 12px; font-size: var(--fs-sm); border-radius: var(--r-cell); background: var(--surface-2); }
+.note-xu { color: var(--warn); }
+.sect { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.sect h3 { margin-bottom: 4px; font-size: var(--fs-md); }
+.side table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.side td { padding: 6px 0; vertical-align: middle; }
+.side td.n { text-align: right; font-variant-numeric: tabular-nums; padding-left: 12px; }
+.side th { padding: 0 0 4px; font-size: var(--fs-xs); font-weight: 500; text-align: left; color: var(--text-2); }
+.side th.n { text-align: right; padding-left: 12px; }
+.side th[title] { cursor: help; }
+.bar-cell { width: 80px; padding-left: 12px !important; }
+.mbar { height: 8px; border-radius: 4px; background: var(--accent); }
+.hint { font-size: var(--fs-xs); color: var(--text-2); }
+.pct-gap { color: var(--text-2); cursor: help; }
+.est { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+/* Texto com tooltip que não é estimado (os Tokens de Assinatura da API key): a mesma pista visual. */
+.has-tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+
+/* ---------- "Como ler" e rodapé ---------- */
+.guide { margin-top: 40px; }
+.guide > h2 { margin-bottom: 14px; font-size: var(--fs-lg); }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 40px; }
+.guide h3 { margin-bottom: 4px; font-size: var(--fs-md); color: var(--text); }
+.guide p { max-width: 68ch; font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); }
+.guide.foot { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
+.pct-rates { margin-top: 24px; }
+.pct-rates .table-wrap { margin-top: 12px; }
+
+/* ---------- importação inicial ---------- */
+.overlay {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: center; padding-top: 80px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(3px); border-radius: var(--r-panel);
+}
+.ov-box {
+  width: min(480px, 92%); padding: 24px 28px; font-size: var(--fs-md);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel);
+}
+.ov-title { margin-bottom: 14px; font-size: var(--fs-xl); font-weight: 700; }
+.ov-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 10px; }
+.ov-fill { height: 100%; background: var(--accent); transition: width .4s; }
+.ov-fill.indet { width: 35%; animation: slide 1.2s ease-in-out infinite alternate; }
+@keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
+
+/* Carregando (primeira carga, troca de conta): os números viram barras pulsando no lugar deles e o layout fica. */
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.loading :is(.hero-num, .stat-num, .week-range, .week-line, .sess-val, .kv dd, .day .v, .wk-main, .wk-sub, .panel-big, .side td.n) {
+  width: fit-content; color: transparent !important; border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-2) 30%, var(--border) 50%, var(--surface-2) 70%) 0 0 / 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+.loading :is(.hero-num, .stat-num, .week-range, .week-line, .sess-val, .kv dd, .day .v, .wk-main, .wk-sub, .panel-big, .side td.n) * { visibility: hidden; }
+.loading .hero-num { min-width: 2.4em; min-height: .95em; }
+.loading .stat-num { min-width: 3.6em; min-height: 1.1em; }
+.loading .week-range { min-width: 20em; min-height: 1.3em; }
+.loading .week-line { min-width: 16em; min-height: 1.3em; margin-top: 6px; }
+.loading .kv dd { justify-self: end; min-width: 3em; }
+.loading .day.heat { background: var(--surface); border-color: var(--border); }
+.loading :is(.chart, .table-wrap, .mbar, .meter) { opacity: .35; }
+@media (prefers-reduced-motion: reduce) {
+  .loading :is(.hero-num, .stat-num, .week-range, .week-line, .sess-val, .kv dd, .day .v, .wk-main, .wk-sub, .panel-big, .side td.n) { animation: none; }
+}
+
+/* ---------- aba Linha do tempo ---------- */
+/* Tokens em laranja; o % oficial em cinza, para contrastar sem sair da paleta. */
+:root {
+  --ln-sub: var(--accent);
+  --ln-pct: #4a4945;
+  --ln-thin-b: #9a978e;
+  --ln-thin-c: #4f7aa3;
+  /* Visão Todas: uma cor por conta, na ordem das partes; a primeira é o laranja da marca. As outras duas (verde-azulado
+     e roxo) foram escolhidas e validadas com o laranja: todos os pares separados para daltonismo protan/deutan
+     (ΔE OKLab ≥ 13) e para visão normal (≥ 22), contraste ≥ 3:1 sobre o cartão, nos dois temas. */
+  --acct-0: var(--accent);
+  --acct-1: #0698a4;
+  --acct-2: #60438d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ln-pct: #dcd9ce; --ln-thin-b: #8f8c84; --ln-thin-c: #7fa7c9;
+    --acct-1: #19a9b0; --acct-2: #8a5fc9;
+  }
+}
+
+.tl-table { margin-top: 28px; min-width: 0; }
+.tl-table > h2 { margin-bottom: 12px; font-size: var(--fs-lg); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-cell); overflow: hidden; }
+.seg-btn {
+  font: inherit; font-size: var(--fs-sm); padding: 7px 14px; background: var(--surface); color: var(--text);
+  border: 0; border-right: 1px solid var(--border); cursor: pointer;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--surface-2); }
+.seg-btn.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.seg-btn:focus-visible { outline-offset: -3px; }
+.line-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; font-size: var(--fs-sm); }
+
+/* Interruptor: o checkbox fica invisível (mas focável) e a trilha desenha o estado. */
+.tgl { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.tgl-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.tgl-track {
+  position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); transition: background .15s, border-color .15s;
+}
+.tgl-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--text-2); transition: transform .15s, background .15s;
+}
+.tgl:hover .tgl-track { border-color: var(--accent); }
+.tgl-input:checked + .tgl-track { background: var(--accent); border-color: var(--accent); }
+.tgl-input:checked + .tgl-track::after { transform: translateX(14px); background: #fff; }
+.tgl-input:focus-visible + .tgl-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chart-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); padding: 14px 16px 10px; }
+.chart-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.chart-head .legend { flex: 1 1 auto; }
+.expand { flex: none; font-size: var(--fs-sm); padding: 5px 12px; }
+
+/* Gráfico expandido: controles e gráfico cobrem a janela; o gráfico fica com a altura que sobra. */
+.chart-area.expanded {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  padding: 16px 24px; background: var(--bg);
+}
+.chart-area.expanded .chart-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.chart-area.expanded .chart { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+body.chart-expanded { overflow: hidden; }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid currentColor; vertical-align: middle; }
+.sw.thin { border-top-width: 1.5px; }
+.sw.ln-sub { color: var(--ln-sub); }
+.sw.ln-pct { color: var(--ln-pct); }
+.sw.ln-est { color: var(--ln-pct); border-top-style: dotted; }
+.sw.ln-stat { color: var(--ln-thin-b); border-top-style: dashed; }
+.sw.ln-usd { color: var(--ln-thin-c); border-top-style: dotted; }
+.xu-sw { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--warn); display: inline-block; }
+.pc-sw { width: 0; height: 12px; border-left: 2px dashed var(--text-2); display: inline-block; }
+
+.chart svg { display: block; width: 100%; height: auto; }
+.chart .empty { padding: 40px 0; text-align: center; }
+/* Tela estreita: o gráfico fica em tamanho real e rola na horizontal dentro do cartão (details.js liga .scrolls).
+   É scroll, não auto: a barra existe já com o #chart vazio, então a altura que o details.js mede para o gráfico
+   expandido desconta a barra clássica do desktop (no celular ela é sobreposta e não ocupa espaço). */
+.chart.scrolls, .chart-area.expanded .chart.scrolls { overflow-x: scroll; overscroll-behavior-x: contain; }
+.chart.scrolls svg { max-width: none; }
+.lc text { fill: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.lc .grid { stroke: var(--border); stroke-width: 1; }
+.lc path { stroke-linejoin: round; stroke-linecap: round; }
+.lc .ln-sub { stroke: var(--ln-sub); stroke-width: 2.5; }
+.lc .ln-pct { stroke: var(--ln-pct); stroke-width: 2.5; }
+.lc .thin { stroke-width: 1.4; }
+.lc path.ln-stat { stroke: var(--ln-thin-b); stroke-dasharray: 6 3; }
+.lc path.ln-usd { stroke: var(--ln-thin-c); stroke-dasharray: 2 3; }
+/* % estimado: pontilhado redondo, no cinza do oficial; os pontos são vazados. */
+.lc path.ln-est { stroke: var(--ln-pct); stroke-width: 2.5; stroke-dasharray: 0.5 5; }
+.lc circle.dot.ln-sub { fill: var(--ln-sub); }
+.lc circle.dot.ln-pct { fill: var(--ln-pct); }
+.lc circle.dot.ln-est { fill: var(--surface); stroke: var(--ln-pct); stroke-width: 1.5; }
+.lc .xu-mark { fill: none; stroke: var(--warn); stroke-width: 2; }
+/* Modo dia: colunas do % do dia (um tom por plano no dia misto) e o estimado só com o contorno pontilhado. */
+.lc .bar { fill: var(--ln-pct); fill-opacity: .16; }
+.lc .bar.k1 { fill-opacity: .3; }
+.lc .bar.k2 { fill-opacity: .44; }
+.lc .bar.est { fill-opacity: .06; stroke: var(--ln-pct); stroke-width: 1; stroke-dasharray: 2 3; }
+/* Fica em 10 px: line-chart.js decide se o rótulo cabe na coluna pela largura de um caractere nesse tamanho. */
+.lc .bar-label { fill: var(--text); font-size: 10px; font-weight: 600; }
+.bar-sw { display: inline-block; width: 10px; height: 10px; vertical-align: middle; background: color-mix(in srgb, var(--ln-pct) 30%, transparent); }
+/* Visão Todas: cada .acct-<i> põe a cor da conta em --acct, e linha, ponto, coluna e amostra da legenda a usam. O
+   estimado de cada conta segue o .ln-est (pontilhado redondo, pontos vazados) e o .bar.est (só o contorno), na cor
+   dela. As colunas do modo dia ficam lado a lado e mais cheias que as da conta: aqui não há linha acumulada por cima.
+   Da 4ª parte em diante (acct-3, acct-4…) não há cor validada: elas ficam no cinza do texto secundário, que aparece nos
+   dois temas, em vez de sumir. Ciclar as cores daria a mesma cor a duas contas. Os seletores [class*="acct-"] ficam
+   presos ao gráfico (.lc) e às amostras (.sw, .bar-sw), longe dos .acct-name/.acct-pct/.acct-reset do topo. */
+.lc [class*="acct-"], .sw[class*="acct-"], .bar-sw[class*="acct-"] { --acct: var(--text-2); }
+.lc .acct-0, .sw.acct-0, .bar-sw.acct-0 { --acct: var(--acct-0); }
+.lc .acct-1, .sw.acct-1, .bar-sw.acct-1 { --acct: var(--acct-1); }
+.lc .acct-2, .sw.acct-2, .bar-sw.acct-2 { --acct: var(--acct-2); }
+.lc path[class*="acct-"] { stroke: var(--acct); stroke-width: 2.5; }
+.lc path[class*="acct-"].est { stroke-dasharray: 0.5 5; }
+.lc circle.dot[class*="acct-"] { fill: var(--acct); }
+.lc circle.dot[class*="acct-"].est { fill: var(--surface); stroke: var(--acct); stroke-width: 1.5; }
+.lc .bar[class*="acct-"] { fill: var(--acct); fill-opacity: .7; }
+/* Dia em que a conta troca de plano: os planos dela se empilham na coluna dela, cada um num tom (o estimado, abaixo,
+   continua só o contorno). */
+.lc .bar[class*="acct-"].k1 { fill-opacity: .42; }
+.lc .bar[class*="acct-"].k2 { fill-opacity: .24; }
+.lc .bar[class*="acct-"].est { fill-opacity: .12; stroke: var(--acct); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw[class*="acct-"] { color: var(--acct); }
+.bar-sw[class*="acct-"] { background: color-mix(in srgb, var(--acct) 70%, transparent); }
+/* Legenda do modo dia na Todas, em cinza porque vale para qualquer conta: o estimado (a coluna só com o contorno, como o
+   .bar.est) e o dia em que a conta troca de plano (os planos empilhados, o primeiro embaixo, nos tons k0 e k1). A
+   amostra do estimado é .est-sw, e não .est: a .est global põe o cursor de ajuda, e a amostra não tem tooltip. */
+.bar-sw.est-sw { background: color-mix(in srgb, var(--text-2) 12%, transparent); border: 1px dashed var(--text-2); }
+.bar-sw.tones {
+  height: 12px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--text-2) 70%, transparent) 50%, color-mix(in srgb, var(--text-2) 42%, transparent) 50%);
+}
+.lc .plan-change { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.lc .plan-label { fill: var(--text); font-size: var(--fs-xs); font-weight: 600; }
+.lc .axis-right text { fill: var(--ln-pct); }
+.lc .hover-line { stroke: var(--text-2); stroke-width: 1; display: none; }
+.lc .hover-line.on { display: inline; }
+
+.tip {
+  position: absolute; z-index: 4; pointer-events: none; min-width: 190px; padding: 10px 12px; font-size: var(--fs-sm);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-cell); box-shadow: 0 4px 14px rgb(0 0 0 / .18);
+}
+.tip strong { display: block; margin-bottom: 4px; font-size: var(--fs-md); font-weight: 600; }
+.tip .tr { display: flex; justify-content: space-between; gap: 16px; }
+.tip .n { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tip .xu { color: var(--warn); font-size: var(--fs-xs); }
+.tip .muted { margin-top: 4px; font-size: var(--fs-xs); }
+
+/* Tabelas: o contêiner tem a borda e o raio e corta os cantos; rola na horizontal se a tabela não couber. */
+.table-wrap { overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); }
+.table-wrap.compact { max-width: 520px; }
+.dt { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.dt th, .dt td { padding: 9px 14px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.dt tbody tr:last-child td { border-bottom: 0; }
+.dt th { background: var(--surface-2); font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.dt td:first-child { font-weight: 500; color: var(--text); }
+.dt .n { text-align: right; font-variant-numeric: tabular-nums; }
+.dt .mark.xu { margin-left: 6px; }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: var(--fs-sm); }
+.pager .arw { height: 32px; min-width: 32px; padding: 0 8px; font-size: 16px; line-height: 1; }
+.pager .arw:disabled { opacity: .4; cursor: default; border-color: var(--border); }
+.pager-pos { min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+.pager-size { margin-left: 10px; }
+.pager-size select {
+  font: inherit; font-size: var(--fs-sm); height: 32px; padding: 0 8px; border-radius: var(--r-cell);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+
+/* ---------- larguras ---------- */
+/* Tela larga: gráfico à esquerda, tabela por período à direita. */
+@media (min-width: 1500px) {
+  .tl-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: start; }
+  .tl-table { margin-top: 0; }
+}
+
+@media (max-width: 1100px) {
+  .week-body, .week.apikey .week-body { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
+  .week-hero { grid-column: 1 / -1; padding-right: 0; }
+  /* O primeiro número de cada linha encosta na borda: sem linha vertical à esquerda dele. */
+  .week-stat:nth-child(even) { border-left: 0; padding-left: 0; }
+
+  .cal-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "cal" "side" "guide"; }
+  .side { position: static; max-height: none; overflow: visible; margin-top: 28px; }
+}
+
+@media (max-width: 700px) {
+  .bar { flex-wrap: wrap; padding-block: 8px; }
+  .tabs { margin-left: 0; }
+  .bar-end { margin-left: 0; width: 100%; justify-content: space-between; }
+  .status { text-align: left; }
+  .tab { margin-bottom: 0; padding: 6px 10px; }
+  main { padding-top: 16px; }
+
+  /* A legenda desce para uma linha inteira, abaixo do botão "expandir", em vez de se espremer ao lado dele. */
+  .chart-head { flex-wrap: wrap; }
+  .chart-head .expand { order: -1; margin-left: auto; }
+  .chart-head .legend { flex-basis: 100%; }
+
+  .week { padding: 20px 18px; }
+  .week-body, .week.apikey .week-body { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .week-hero { padding-bottom: 20px; }
+  .week-acct { grid-template-columns: auto minmax(0, 1fr); }
+  .acct-reset { grid-column: 1 / -1; white-space: normal; }
+  /* Uma coluna: a linha vertical vira horizontal. */
+  .week-stat, .week-stat:nth-child(even) { border-left: 0; border-top: 1px solid var(--border); padding: 16px 0; }
+  .week-stat:last-child { padding-bottom: 0; }
+
+  /* O seletor de mês começa na borda do calendário (36px da seta ‹ + 10px de vão), não no título: assim, com a largura
+     limitada à da página, ele não sai da tela. */
+  .month-pop { left: -46px; }
+  .cal { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(84px, 1fr); gap: 3px; }
+  .cal-h { overflow-wrap: anywhere; }
+  .cal-h.wk-h { margin-left: 4px; padding-left: 8px; }
+  .day { padding: 5px; }
+  .day .n { font-size: var(--fs-xs); }
+  .day .v { font-size: var(--fs-xs); }
+  /* Só aqui os números estreitam um pouco, para caber na célula do celular. */
+  .day .v, .wk-main .num { font-stretch: 80%; }
+  .day.today .n { padding: 0 5px; }
+  .marks { top: 4px; right: 4px; gap: 2px; }
+  .wk { margin-left: 4px; padding: 8px; }
+  .wk-main { font-size: var(--fs-md); }
+}
+
+@media (max-width: 480px) {
+  /* Seletor "mostrar:" da Todas: as quatro opções, com o respiro de sempre, passam da largura do celular e empurravam a
+     página para o lado. Aqui ele ocupa a linha inteira, abaixo do "mostrar:", e cada botão fica com menos respiro e
+     divide a sobra (cabe até em 320 px). Os outros seletores não mudam. */
+  .seg.show { display: flex; width: 100%; }
+  .seg.show .seg-btn { flex: 1 1 auto; padding-inline: 6px; }
+}

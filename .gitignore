@@ -1,0 +1,8 @@
+data/
+.env
+.dashboard.json
+docs/plans/
+docs/specs/
+.superpowers/
+node_modules/
+/accounts.json

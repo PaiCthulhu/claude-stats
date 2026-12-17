@@ -1,0 +1,5 @@
+{
+  "mods": [
+    { "nome": "barras-uso", "preparar": ["node", "herdr/preparar.js", "--destino", "{destino}"] }
+  ]
+}
